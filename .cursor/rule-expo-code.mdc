@@ -1,0 +1,435 @@
+---
+description: This guide provides definitive, opinionated best practices for building robust, performant, and maintainable cross-platform mobile applications with Expo, leveraging modern React Native patterns, Uniwind, and the latest SDK features.
+globs:
+alwaysApply: true
+---
+# Expo Best Practices
+
+This document outlines the definitive standards for Expo development. Adhere to these guidelines to ensure consistency, performance, and maintainability across our projects.
+
+## 1. Code Organization and Structure
+
+Maintain a clean, scalable project structure.
+
+*   **Root Structure:**
+    *   `assets/`: Static assets (images, fonts).
+    *   `src/`: All application logic.
+        *   `src/components/`: Reusable UI components.
+        *   `src/screens/`: Top-level components representing distinct app views.
+        *   `src/navigation/`: Navigation configuration (if not using Expo Router's `app/`).
+        *   `src/hooks/`: Custom React Hooks.
+        *   `src/utils/`: Utility functions, constants.
+        *   `src/services/`: API clients, data fetching logic.
+        *   `src/global.css`: Global CSS with Tailwind/Uniwind configuration.
+*   **Naming Conventions:**
+    *   **Files/Folders:** `kebab-case` for directories, `PascalCase` for components, `camelCase` for hooks/utils.
+    *   **Components:** `PascalCase` (e.g., `Button.tsx`, `HomeScreen.tsx`).
+    *   **Variables/Functions:** `camelCase` (e.g., `userName`, `fetchData`).
+    *   **Constants:** `UPPER_SNAKE_CASE` for global constants.
+
+## 2. Component Best Practices
+
+Prioritize functional components, TypeScript, and clear styling with Uniwind.
+
+*   **Functional Components with Hooks:** Always use functional components.
+    ❌ BAD:
+    ```typescript
+    class MyComponent extends React.Component { /* ... */ }
+    ```
+    ✅ GOOD:
+    ```typescript
+    const MyComponent: React.FC = () => { /* ... */ };
+    ```
+*   **TypeScript for Type Safety:** All new code must be in TypeScript.
+    ❌ BAD:
+    ```javascript
+    function greet(name) { return `Hello, ${name}`; }
+    ```
+    ✅ GOOD:
+    ```typescript
+    const greet = (name: string): string => `Hello, ${name}`;
+    ```
+*   **Styling with Uniwind (Tailwind for React Native):** Use `className` prop with Tailwind classes for styling. Reserve `StyleSheet` for complex custom styles only.
+    ❌ BAD:
+    ```typescript
+    <Text style={{ fontSize: 16, color: 'blue', padding: 10 }}>Hello</Text>
+    ```
+    ✅ GOOD:
+    ```typescript
+    import { Text } from 'react-native';
+    const MyComponent = () => <Text className="text-base text-blue-500 p-2.5">Hello</Text>;
+    ```
+    ✅ ALSO GOOD (for complex reusable styles):
+    ```typescript
+    import { StyleSheet, Text } from 'react-native';
+    const MyComponent = () => <Text style={styles.text}>Hello</Text>;
+    const styles = StyleSheet.create({ 
+      text: { 
+        fontSize: 16, 
+        color: 'blue',
+        // Complex shadow or platform-specific styles
+      } 
+    });
+    ```
+*   **Combining Uniwind with Custom Styles:** When necessary, combine both approaches.
+    ✅ GOOD:
+    ```typescript
+    <View className="flex-1 p-4" style={styles.customShadow}>
+      <Text className="text-lg font-bold">Title</Text>
+    </View>
+    ```
+
+## 3. Styling with Uniwind
+
+Leverage Tailwind CSS classes in React Native for rapid UI development.
+
+*   **Use `className` prop:** All Uniwind-enabled components support `className` for Tailwind classes.
+    ```typescript
+    import { View, Text, Pressable } from 'react-native';
+    
+    <View className="flex-1 bg-white dark:bg-gray-900">
+      <Text className="text-2xl font-bold text-gray-900 dark:text-white">
+        Welcome
+      </Text>
+      <Pressable className="bg-blue-500 px-6 py-3 rounded-lg active:opacity-80">
+        <Text className="text-white font-semibold">Press me</Text>
+      </Pressable>
+    </View>
+    ```
+*   **Platform-specific styles:** Use platform selectors for iOS/Android differences.
+    ```typescript
+    <View className="ios:pt-12 android:pt-6">
+      <Text className="web:text-xl native:text-lg">Responsive Text</Text>
+    </View>
+    ```
+*   **Theme-aware components:** Use CSS variables defined in `global.css` for theming.
+    ```typescript
+    // global.css
+    @layer theme {
+      :root {
+        @variant dark {
+          --color-primary: #3b82f6;
+        }
+        @variant light {
+          --color-primary: #1e40af;
+        }
+      }
+    }
+    
+    // Component
+    import { useUniwind } from 'uniwind';
+    
+    const MyComponent = () => {
+      const { theme } = useUniwind();
+      return <View className="bg-[--color-primary]">...</View>;
+    };
+    ```
+*   **Responsive breakpoints:** Use Tailwind breakpoints for adaptive layouts.
+    ```typescript
+    <View className="w-full sm:w-1/2 lg:w-1/3">
+      <Text className="text-sm md:text-base lg:text-lg">Responsive</Text>
+    </View>
+    ```
+*   **Custom CSS classes:** Define custom classes in `global.css` when needed.
+    ```css
+    @layer components {
+      .btn-primary {
+        @apply bg-blue-500 text-white px-6 py-3 rounded-lg font-semibold;
+      }
+    }
+    ```
+    ```typescript
+    <Pressable className="btn-primary">
+      <Text>Custom Button</Text>
+    </Pressable>
+    ```
+
+## 4. Navigation with Expo Router
+
+Leverage file-based routing for intuitive navigation.
+
+*   **File-System Based Routing:** Use `app/` directory for routing.
+    ❌ BAD: Manual stack/tab navigator setup in a single file for all routes.
+    ✅ GOOD:
+    ```typescript
+    // app/_layout.tsx
+    import { Stack } from 'expo-router';
+    export default function RootLayout() {
+      return <Stack />;
+    }
+
+    // app/index.tsx (maps to /)
+    export default function HomePage() { /* ... */ }
+
+    // app/profile/[id].tsx (maps to /profile/:id)
+    export default function ProfilePage() {
+      const { id } = useLocalSearchParams();
+      // ...
+    }
+    ```
+
+## 5. Data & State Management
+
+Manage state efficiently and immutably.
+
+*   **Immutable State Updates:** Always create new objects/arrays when updating state.
+    ❌ BAD:
+    ```typescript
+    const [user, setUser] = useState({ name: 'Alice' });
+    user.name = 'Bob'; // Direct mutation
+    setUser(user);
+    ```
+    ✅ GOOD:
+    ```typescript
+    const [user, setUser] = useState({ name: 'Alice' });
+    setUser(prev => ({ ...prev, name: 'Bob' }));
+    ```
+*   **`useEffect` Dependency Arrays:** Carefully manage dependencies to prevent unnecessary re-renders or infinite loops.
+    ❌ BAD:
+    ```typescript
+    useEffect(() => { fetchData(); }); // Runs on every render
+    ```
+    ✅ GOOD:
+    ```typescript
+    useEffect(() => { fetchData(); }, []); // Runs once on mount
+    useEffect(() => { saveUser(user); }, [user]); // Runs when user changes
+    ```
+
+## 6. Environment Variables
+
+Securely manage environment-specific values.
+
+*   **`EXPO_PUBLIC_` Prefix:** Use `.env` files with `EXPO_PUBLIC_` for client-side variables.
+    ❌ BAD: `API_KEY=mysecret` in `.env` and `process.env.API_KEY`. (Exposed in bundle, not automatically injected)
+    ✅ GOOD:
+    ```
+    // .env
+    EXPO_PUBLIC_API_URL=https://api.example.com/staging
+    EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
+    ```
+    ```typescript
+    // In your code
+    const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+    ```
+    > **Warning:** Never store sensitive keys (e.g., private API keys) in `EXPO_PUBLIC_` variables. They are bundled client-side. Use EAS Secrets for server-side secrets.
+
+## 7. Performance Considerations
+
+Optimize for a smooth user experience.
+
+*   **`React.memo` for Pure Components:** Wrap pure functional components to prevent re-renders when props are unchanged.
+    ❌ BAD:
+    ```typescript
+    const MyItem = ({ data }) => { /* ... */ }; // Renders even if data is same object reference
+    ```
+    ✅ GOOD:
+    ```typescript
+    const MyItem = React.memo(({ data }) => { /* ... */ });
+    ```
+*   **`useCallback` and `useMemo`:** Memoize functions and values passed to `React.memo` components or expensive computations.
+    ❌ BAD:
+    ```typescript
+    const handlePress = () => { /* ... */ }; // New function on every render
+    <MyItem onPress={handlePress} />
+    ```
+    ✅ GOOD:
+    ```typescript
+    const handlePress = useCallback(() => { /* ... */ }, []);
+    <MyItem onPress={handlePress} />
+    ```
+*   **Lazy Loading Screens:** For large apps, lazy load screens with `React.lazy` and `Suspense`.
+    ```typescript
+    const LazyScreen = React.lazy(() => import('./LazyScreen'));
+    // In your navigation or component:
+    <Suspense fallback={<ActivityIndicator />}>
+      <LazyScreen />
+    </Suspense>
+    ```
+*   **Optimize Uniwind Usage:** Use static classes when possible for better performance.
+    ✅ GOOD:
+    ```typescript
+    <View className="flex-1 p-4"> {/* Static, optimized */}
+    ```
+    ⚠️ USE SPARINGLY:
+    ```typescript
+    <View className={`p-4 ${isActive ? 'bg-blue-500' : 'bg-gray-500'}`}>
+    {/* Dynamic classes cause re-calculations */}
+    ```
+
+## 8. Error Handling
+
+Implement robust error handling mechanisms.
+
+*   **`try/catch` for Async Operations:** Handle potential errors in asynchronous code.
+    ❌ BAD:
+    ```typescript
+    const fetchData = async () => { await api.get('/data'); };
+    ```
+    ✅ GOOD:
+    ```typescript
+    const fetchData = async () => {
+      try {
+        await api.get('/data');
+      } catch (error) {
+        console.error('Failed to fetch data:', error);
+        // Display user-friendly error message
+      }
+    };
+    ```
+*   **Global Error Boundary:** Catch UI errors in React components.
+    ```typescript
+    // src/components/ErrorBoundary.tsx
+    class ErrorBoundary extends React.Component {
+      state = { hasError: false };
+      static getDerivedStateFromError() { return { hasError: true }; }
+      render() {
+        if (this.state.hasError) { 
+          return (
+            <View className="flex-1 items-center justify-center p-4">
+              <Text className="text-red-500 text-lg font-bold">
+                Something went wrong.
+              </Text>
+            </View>
+          );
+        }
+        return this.props.children;
+      }
+    }
+    // In App.tsx or _layout.tsx
+    <ErrorBoundary><App /></ErrorBoundary>
+    ```
+
+## 9. Testing Approaches
+
+Ensure code quality with comprehensive testing.
+
+*   **Unit Tests with Jest & React Testing Library:** Focus on component logic and user interactions. Aim for ≥80% coverage.
+    ❌ BAD: No tests, or only shallow rendering tests.
+    ✅ GOOD:
+    ```typescript
+    // src/components/Button.test.tsx
+    import { render, fireEvent } from '@testing-library/react-native';
+    import Button from './Button';
+
+    test('renders correctly and calls onPress', () => {
+      const mockOnPress = jest.fn();
+      const { getByText } = render(<Button title="Click Me" onPress={mockOnPress} />);
+      fireEvent.press(getByText('Click Me'));
+      expect(mockOnPress).toHaveBeenCalledTimes(1);
+    });
+    ```
+*   **Snapshot Testing for UI Components:** Capture UI structure to detect unintended changes.
+    ```typescript
+    // src/components/Button.test.tsx (continued)
+    import renderer from 'react-test-renderer';
+
+    test('renders correctly (snapshot)', () => {
+      const tree = renderer.create(<Button title="Test" onPress={() => {}} />).toJSON();
+      expect(tree).toMatchSnapshot();
+    });
+    ```
+
+## 10. Uniwind Best Practices
+
+Follow these Uniwind-specific guidelines for optimal performance.
+
+*   **Import global.css once:** Import in your root component or App.tsx.
+    ```typescript
+    // App.tsx or index.tsx
+    import './src/global.css';
+    ```
+*   **Use CSS variables for theming:** Define theme colors in `global.css`.
+    ```css
+    @layer theme {
+      :root {
+        @variant dark {
+          --color-background: #000000;
+          --color-foreground: #ffffff;
+        }
+        @variant light {
+          --color-background: #ffffff;
+          --color-foreground: #000000;
+        }
+      }
+    }
+    ```
+*   **Access theme in components:** Use `useUniwind` hook.
+    ```typescript
+    import { useUniwind } from 'uniwind';
+    
+    const MyComponent = () => {
+      const { theme, setTheme } = useUniwind();
+      
+      return (
+        <Pressable onPress={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+          <Text className="text-[--color-foreground]">Toggle Theme</Text>
+        </Pressable>
+      );
+    };
+    ```
+*   **Use platform selectors:** Apply platform-specific styles.
+    ```typescript
+    <View className="ios:shadow-lg android:elevation-4">
+      <Text className="web:cursor-pointer">Platform aware</Text>
+    </View>
+    ```
+*   **Responsive design:** Use Tailwind breakpoints.
+    ```typescript
+    <View className="w-full md:w-1/2 lg:w-1/3 xl:w-1/4">
+      <Text className="text-base lg:text-lg xl:text-xl">Responsive</Text>
+    </View>
+    ```
+
+## 11. Component Library Guidelines
+
+Build reusable components with consistent APIs.
+
+*   **Consistent Props:** All custom components should support `className` and `style` props.
+    ```typescript
+    interface ButtonProps {
+      title: string;
+      onPress: () => void;
+      className?: string;
+      style?: ViewStyle;
+    }
+    
+    const Button: React.FC<ButtonProps> = ({ title, onPress, className, style }) => (
+      <Pressable 
+        className={`bg-blue-500 px-6 py-3 rounded-lg ${className}`}
+        style={style}
+        onPress={onPress}
+      >
+        <Text className="text-white font-semibold">{title}</Text>
+      </Pressable>
+    );
+    ```
+*   **Export with named exports:** For better tree-shaking.
+    ```typescript
+    export { Button } from './Button';
+    export { Card } from './Card';
+    ```
+*   **Document with JSDoc:** Add documentation for props.
+    ```typescript
+    /**
+     * Primary button component
+     * @param title - Button text
+     * @param onPress - Callback when pressed
+     * @param variant - Visual style variant
+     */
+    ```
+*   **Use React.memo for performance:** Wrap components to prevent unnecessary re-renders.
+    ```typescript
+    export const Button = React.memo<ButtonProps>(({ title, onPress, className }) => {
+      const handlePress = useCallback(() => {
+        onPress();
+      }, [onPress]);
+      
+      return (
+        <Pressable className={className} onPress={handlePress}>
+          <Text>{title}</Text>
+        </Pressable>
+      );
+    });
+    
+    Button.displayName = 'Button';
+    ```

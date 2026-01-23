@@ -1,0 +1,291 @@
+---
+description: Fundamental development principles for writing clean, maintainable code
+globs:
+alwaysApply: true
+---
+
+# Code Principles
+
+Core software development principles for code quality and maintainability.
+
+## 1. DRY - Don't Repeat Yourself
+
+Never duplicate code. If you copy-paste, refactor instead.
+
+Extract Reusable Functions:
+```typescript
+// BAD: Duplication
+const userName = user.firstName + ' ' + user.lastName;
+const fullName = user.firstName + ' ' + user.lastName;
+
+// GOOD: Single source of truth
+export const getFullName = (user: User) => `${user.firstName} ${user.lastName}`;
+```
+
+Extract Reusable Components:
+```typescript
+// Create Card component instead of duplicating card UI
+export const Card = ({ title, subtitle }) => (
+  <View className="bg-white p-4 rounded-lg shadow">
+    <Text className="text-xl font-bold">{title}</Text>
+    <Text className="text-gray-600">{subtitle}</Text>
+  </View>
+);
+```
+
+Extract Common Hooks:
+```typescript
+// hooks/useFetch.ts
+export const useFetch = <T>(url: string) => {
+  const [data, setData] = useState<T | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  
+  useEffect(() => {
+    setLoading(true);
+    fetch(url)
+      .then(res => res.json())
+      .then(setData)
+      .catch(setError)
+      .finally(() => setLoading(false));
+  }, [url]);
+  
+  return { data, loading, error };
+};
+```
+
+## 2. KISS - Keep It Simple
+
+Write simple, readable code. Avoid over-engineering.
+
+```typescript
+// BAD: Over-complicated
+class UserNameFormatterFactoryBuilder { }
+
+// GOOD: Simple and clear
+const formatFullName = (user: User) => `${user.firstName} ${user.lastName}`;
+```
+
+Prefer Clarity Over Cleverness:
+```typescript
+// BAD: Too clever
+const isValid = !!(user?.age && user?.age > 18 && user?.email?.match(/@/));
+
+// GOOD: Clear and readable
+const hasValidAge = user?.age && user.age > 18;
+const hasValidEmail = user?.email?.includes('@');
+const isValid = hasValidAge && hasValidEmail;
+```
+
+## 3. YAGNI - You Aren't Gonna Need It
+
+Don't add functionality until actually needed.
+
+```typescript
+// BAD: Building features for the future
+interface UserRepository {
+  find, findAll, findByEmail, findByAge, findByCity 
+  // ...20 more methods you might need someday
+}
+
+// GOOD: Start simple
+interface UserRepository {
+  find(id: string): Promise<User>;
+  findByEmail(email: string): Promise<User>;
+}
+```
+
+## 4. Single Responsibility Principle
+
+Each function/component should do ONE thing well.
+
+```typescript
+// BAD: Function doing too much
+const processUserAndSendEmail = async (userId) => {
+  const user = await fetchUser(userId);
+  if (!user.email) throw new Error('No email');
+  const score = calculateUserScore(user);
+  await updateUserScore(userId, score);
+  await sendEmail(user.email, 'Score', score);
+  analytics.track('score_updated');
+};
+
+// GOOD: Separate concerns
+const getUserById = async (userId: string) => await fetchUser(userId);
+const validateUserEmail = (user: User) => { if (!user.email) throw new Error(); };
+const updateUserScoreInDb = async (userId: string, score: number) => { };
+const sendScoreEmail = async (email: string, score: number) => { };
+
+const processUserScore = async (userId: string) => {
+  const user = await getUserById(userId);
+  validateUserEmail(user);
+  const score = calculateUserScore(user);
+  await updateUserScoreInDb(userId, score);
+  await sendScoreEmail(user.email, score);
+};
+```
+
+## 5. Meaningful Names
+
+Names should reveal intent.
+
+```typescript
+// BAD
+const a = users.filter(u => u.a);
+const fn = (x, y) => x + y;
+
+// GOOD
+const activeUsers = users.filter(user => user.isActive);
+const calculateTotal = (price: number, quantity: number) => price * quantity;
+```
+
+Boolean variables should ask questions:
+```typescript
+// BAD: const user = true;
+// GOOD: const isUserLoggedIn = true;
+```
+
+Function names should be verbs:
+```typescript
+// BAD: const user = () => { };
+// GOOD: const getUser = () => { };
+```
+
+## 6. Early Returns & Guard Clauses
+
+Reduce nesting by returning early.
+
+```typescript
+// BAD: Deep nesting
+const processOrder = (order) => {
+  if (order) {
+    if (order.items.length > 0) {
+      if (order.user) {
+        if (order.user.isActive) {
+          return calculateTotal(order);
+        }
+      }
+    }
+  }
+  return null;
+};
+
+// GOOD: Guard clauses
+const processOrder = (order: Order) => {
+  if (!order) return null;
+  if (order.items.length === 0) return null;
+  if (!order.user) return null;
+  if (!order.user.isActive) return null;
+  
+  return calculateTotal(order);
+};
+```
+
+## 7. Avoid Magic Numbers
+
+Use named constants for clarity.
+
+```typescript
+// BAD
+if (user.age >= 18) { }
+setTimeout(callback, 3600000);
+
+// GOOD
+const LEGAL_AGE = 18;
+const ONE_HOUR_MS = 60 * 60 * 1000;
+
+if (user.age >= LEGAL_AGE) { }
+setTimeout(callback, ONE_HOUR_MS);
+```
+
+## 8. Pure Functions
+
+Avoid side effects when possible.
+
+```typescript
+// BAD: Mutates input
+const addItem = (cart: Cart, item: Item) => {
+  cart.items.push(item);
+  return cart;
+};
+
+// GOOD: Returns new object
+const addItem = (cart: Cart, item: Item): Cart => ({
+  ...cart,
+  items: [...cart.items, item]
+});
+```
+
+## 9. Fail Fast
+
+Validate inputs early, throw errors immediately.
+
+```typescript
+// BAD: Validates too late
+const divideNumbers = (a: number, b: number) => {
+  const result = a / b;
+  if (b === 0) return null;
+  return result;
+};
+
+// GOOD: Fails immediately
+const divideNumbers = (a: number, b: number) => {
+  if (b === 0) throw new Error('Cannot divide by zero');
+  return a / b;
+};
+```
+
+## 10. Delete Dead Code
+
+Remove unused code immediately. Git keeps history.
+
+```typescript
+// BAD: Commented out code
+const MyComponent = () => {
+  // const oldFunction = () => { };
+  // useEffect(() => { }, []);
+  return <View />;
+};
+
+// GOOD: Clean code, no comments
+const MyComponent = () => <View />;
+```
+
+## 11. Keep Functions Small
+
+Functions should fit on one screen (< 20 lines ideally).
+
+Extract helper functions when logic gets complex.
+
+## 12. Factorize Common Patterns
+
+Extract reusable utilities for common operations.
+
+```typescript
+// utils/validators.ts
+export const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+export const isValidPhone = (phone: string) => /^\+?[\d\s-()]+$/.test(phone);
+
+// utils/formatters.ts
+export const formatCurrency = (amount: number, currency = 'USD') => 
+  new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
+
+export const formatDate = (date: Date) => 
+  new Intl.DateTimeFormat('fr-FR').format(date);
+```
+
+## Checklist Before Committing
+
+- DRY: Am I duplicating code?
+- KISS: Is this the simplest solution?
+- YAGNI: Am I building unneeded features?
+- SRP: Does this do only one thing?
+- Naming: Are names clear?
+- Nesting: Can I use early returns?
+- Magic Values: Should I extract constants?
+- Pure: Can this be a pure function?
+- Dead Code: Did I remove unused code?
+- Size: Is this function small enough?
+- Factorization: Can patterns be extracted?
+
+Remember: Code is read more than written. Write for clarity first.

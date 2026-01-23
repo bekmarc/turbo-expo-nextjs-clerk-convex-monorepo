@@ -1,8 +1,9 @@
-import React from "react";
-import { StyleSheet, View, Text, TouchableOpacity, Image } from "react-native";
+import React, { useState } from "react";
+import { StyleSheet, View, Text, TouchableOpacity, Image, Button, ActivityIndicator, Modal, Switch, TextInput, Pressable } from "react-native";
 import { RFValue } from "react-native-responsive-fontsize";
 import { useOAuth } from "@clerk/clerk-expo";
 import { AntDesign } from "@expo/vector-icons";
+import { isEnabled } from "react-native/Libraries/Performance/Systrace";
 
 const LoginScreen = ({ navigation }) => {
   const { startOAuthFlow: startGoogleAuthFlow } = useOAuth({
@@ -11,6 +12,9 @@ const LoginScreen = ({ navigation }) => {
   const { startOAuthFlow: startAppleAuthFlow } = useOAuth({
     strategy: "oauth_apple",
   });
+
+  const [isVisible, setIsVisible] = useState(false);
+  const [isEnabled, setIsEnabled] = useState(false);
 
   const onPress = async (authType: string) => {
     try {
@@ -35,12 +39,77 @@ const LoginScreen = ({ navigation }) => {
   return (
     <View style={styles.container}>
       <View style={styles.card}>
+        <Pressable
+          className="bg-blue-500 px-6 py-3 rounded-lg active:opacity-80"
+          onPress={() => console.log('Pressed')}
+        >
+          <Text className="text-white text-center font-semibold">Press me</Text>
+        </Pressable>
+        <View className="p-4">
+          <TextInput
+            placeholder="Enter text..."
+            className="border border-gray-300 rounded-lg p-3 text-base"
+            cursorColorClassName="accent-blue-500"
+            selectionColorClassName="accent-blue-200"
+            placeholderTextColorClassName="accent-gray-400 dark:accent-gray-500"
+            underlineColorAndroidClassName="accent-transparent"
+          />
+        </View>
+        <TouchableOpacity
+          onPress={() => console.log('Pressed')}
+          activeOpacity={0.7}
+          className="bg-blue-500 rounded-lg p-4 m-2"
+        >
+          <Text className="text-white font-bold text-center">
+            Press Me
+          </Text>
+        </TouchableOpacity>
+        <Text
+          className="text-lg font-bold text-gray-900 dark:text-white"
+          selectionColorClassName="accent-blue-500"
+        >
+          Hello World
+        </Text>
+        <View className="p-4">
+          <Switch
+            value={isEnabled}
+            onValueChange={setIsEnabled}
+            className="m-2 mb-8"
+            thumbColorClassName="accent-white"
+            trackColorOnClassName="accent-blue-500 dark:accent-blue-400"
+            trackColorOffClassName="accent-gray-300 dark:accent-gray-700"
+            ios_backgroundColorClassName="accent-gray-300"
+          />
+        </View>
+        <Button
+          title="Press me"
+          colorClassName="accent-blue-500 dark:accent-blue-400"
+          onPress={() => setIsVisible(true)}
+        />
+        <Modal
+          visible={isVisible}
+          transparent
+          animationType="slide"
+          backdropColorClassName="accent-black/50"
+        >
+          <View className="flex-1 justify-center items-center">
+            <View className="bg-white rounded-lg p-6 w-4/5">
+              <Text className="text-xl font-bold mb-4">Modal Title</Text>
+              <Button title="Close" onPress={() => setIsVisible(false)} />
+            </View>
+          </View>
+        </Modal>
         <Image
           source={require("../assets/icons/logo.png")} // Ensure the correct path to your logo image file
           style={styles.logo}
         />
-        <Text style={styles.title}>Log in to your account</Text>
+        <Text style={styles.title} className="text-red-600">Log in to your account</Text>
         <Text style={styles.subtitle}>Welcome! Please login below.</Text>
+        <ActivityIndicator
+          className="m-4 mb-8"
+          size="large"
+          colorClassName="accent-green-500 dark:accent-green-400"
+        />
         <TouchableOpacity
           style={styles.buttonGoogle}
           onPress={() => onPress("google")}

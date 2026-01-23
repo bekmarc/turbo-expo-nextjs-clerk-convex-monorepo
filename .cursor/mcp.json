@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "uniwind-docs": {
+      "command": "python",
+      "args": [
+        "-m",
+        "mcpdoc",
+        "--urls",
+        "Uniwind:https://docs.uniwind.dev/llms-full.txt"
+      ]
+    }
+  }
+}

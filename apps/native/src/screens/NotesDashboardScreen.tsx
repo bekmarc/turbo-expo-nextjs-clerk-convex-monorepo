@@ -57,7 +57,7 @@ const NotesDashboardScreen = ({ navigation }) => {
       <View style={styles.yourNotesContainer}>
         {/* @ts-ignore, for css purposes */}
         <Image style={styles.avatarSmall} />
-        <Text style={styles.title}>Your Notes</Text>
+        <Text style={styles.title} className="bg-red-600">Your Notes</Text>
         {imageUrl ? (
           <Image style={styles.avatarSmall} source={{ uri: imageUrl }} />
         ) : (

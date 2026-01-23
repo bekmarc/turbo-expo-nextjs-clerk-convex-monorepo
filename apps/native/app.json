@@ -1,8 +1,8 @@
 {
   "expo": {
-    "newArchEnabled": true,
-    "name": "NotesContract",
-    "slug": "NotesContract",
+    "newArchEnabled": false,
+    "name": "monibase",
+    "slug": "monibase",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -12,7 +12,9 @@
       "resizeMode": "contain",
       "backgroundColor": "#0D87E1"
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true
     },
@@ -25,6 +27,9 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-font"]
+    "plugins": [
+      "expo-font",
+      "expo-asset"
+    ]
   }
 }

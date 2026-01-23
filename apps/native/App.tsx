@@ -1,8 +1,14 @@
+import "./src/global.css";
 import { View, StatusBar, Platform } from "react-native";
 import { useFonts } from "expo-font";
 import { LogBox } from "react-native";
 import Navigation from "./src/navigation/Navigation";
 import ConvexClientProvider from "./ConvexClientProvider";
+import {Uniwind} from "uniwind";
+
+
+Uniwind.setTheme('premium')
+
 
 export default function App() {
   LogBox.ignoreLogs(["Warning: ..."]);
